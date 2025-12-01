@@ -1,0 +1,38 @@
+class BlogPost < ApplicationRecord
+  has_one_attached :cover_image
+  has_rich_text :content
+  has_many :likes
+  has_many :comments, as: :commentable
+
+  validates :title, presence: true
+  validates :content, presence: true
+
+  scope :sorted, -> { order(arel_table[:published_at].desc.nulls_first, updated_at: :desc) }
+  scope :draft, -> { where(published_at: nil) }
+  scope :published, -> { where("published_at <= ?", Time.current) }
+  scope :scheduled, -> { where("published_at > ?", Time.current) }
+
+  def draft?
+    published_at.nil?
+  end
+
+  def published?
+    published_at? && published_at <= Time.current
+  end
+
+  def scheduled?
+    published_at? && published_at > Time.current
+  end
+
+  def liked_by?(user)
+    likes.where(user: user).any?
+  end
+
+  def like(user)
+    likes.where(user: user).first_or_create
+  end
+
+  def unlike(user)
+    likes.where(user: user).destroy_all
+  end
+end
